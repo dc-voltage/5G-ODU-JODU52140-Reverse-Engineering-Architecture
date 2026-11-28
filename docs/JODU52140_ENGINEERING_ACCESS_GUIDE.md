@@ -127,3 +127,4 @@ adb shell 'lux_atc "AT+QUIMSLOT=1"'
 ## Related Artifacts
 * Interactive System & Network Workflow: [`jodu52140_workflow.html`](jodu52140_workflow.html)
 * Chip Architecture & AT Reference: [`QUECTEL_RG520F_JO_CHIP_UNHIDE.md`](QUECTEL_RG520F_JO_CHIP_UNHIDE.md)
+* Telegram Channel: [t.me/dc_voltage_network](https://t.me/dc_voltage_network)

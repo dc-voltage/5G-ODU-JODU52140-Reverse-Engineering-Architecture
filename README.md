@@ -6,8 +6,11 @@
 [![ODM](https://img.shields.io/badge/ODM-LUXSHARE--ICT-red.svg)]()
 [![Network](https://img.shields.io/badge/5G-SA%20n78%20(100MHz)-purple.svg)]()
 [![WebUI](https://img.shields.io/badge/WebUI-Unlocked%20(Router%20Mode)-success.svg)]()
+[![Telegram](https://img.shields.io/badge/Telegram-dc__voltage__network-26A5E4?logo=telegram&logoColor=white)](https://t.me/dc_voltage_network)
 
 Comprehensive reverse-engineering documentation, system architecture analysis, configuration backups, control plane scripts, and management CLI for the **Jio AirFiber 5G Outdoor Unit (JODU52140)**.
+
+> **Community & Updates:** Join our Telegram channel **[t.me/dc_voltage_network](https://t.me/dc_voltage_network)** for firmware research, hardware mods, and live updates.
 
 ![Unlocked Web UI](docs/images/web_ui_unlocked.png)
 
@@ -17,6 +20,7 @@ Comprehensive reverse-engineering documentation, system architecture analysis, c
 - [Hardware & Serial Connection](#-hardware--serial-connection)
 - [System Architecture](#-system-architecture)
 - [Quectel RG520F-JO Chip Unhide & Unlock Guide](docs/QUECTEL_RG520F_JO_CHIP_UNHIDE.md)
+- [JODU52140 Engineering Access, Physical SIM Mod & ACS Bypass Guide](docs/JODU52140_ENGINEERING_ACCESS_GUIDE.md)
 - [Unlocked Web UI & Standalone Router Mode](#-unlocked-web-ui--standalone-router-mode)
 - [Verified Hidden Features & Hardware Capabilities](#-verified-hidden-features--hardware-capabilities)
   - [1. Voice Calling Architecture (VoNR / VoLTE & jiocall_server)](#1-voice-calling-architecture-vonr--volte--jiocall_server)
