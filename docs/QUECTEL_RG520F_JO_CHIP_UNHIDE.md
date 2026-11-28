@@ -214,12 +214,14 @@ Cell locking allows locking the modem to a specific tower's Physical Cell ID (PC
 ---
 
 ### 3.7 Dual SIM & eSIM Hardware Switching
-The hardware contains both an internal nano-SIM slot and an embedded Thales eUICC eSIM.
+The hardware contains both an internal nano-SIM footprint (`CN3`, 7-pin `MUP-C7801-2` with 4 PCB solder-bridge points) and an embedded Thales eUICC eSIM. See [`JODU52140_ENGINEERING_ACCESS_GUIDE.md`](JODU52140_ENGINEERING_ACCESS_GUIDE.md#9-physical-nano-sim-cn3-hardware-mod--verification) for the full solder mod, photos, and [`jodu52140_workflow.html`](jodu52140_workflow.html) for the interactive system workflow.
+
+![Nano SIM CN3 Hardware Mod](images/psim_cn3_solder.jpg)
 
 * **Query Active SIM Slot:**
   ```bash
   lux_atc 'AT+QUIMSLOT?'
-  # Response: +QUIMSLOT: 2 (eSIM)
+  # Response: +QUIMSLOT: 1 (Physical SIM) or +QUIMSLOT: 2 (eSIM)
   ```
 * **Switch to Physical Nano-SIM (Slot 1):**
   ```bash
