@@ -1,5 +1,10 @@
 # Jio AirFiber 5G ODU (JODU52140) Reverse Engineering & Architecture
 
+> [!CAUTION]
+> **IMPORTANT DISCLAIMER**
+> 
+> This repository and its linked content are strictly for educational and research purposes. We do not support, promote, or encourage any illegal activities or Terms of Service violations. Modifying your ODU/IDU devices or firmware carries inherent risks, including voiding your warranty or permanently bricking your device. Proceed entirely at your own risk. The devices used for this research were obtained from the second-hand/scrap market and are not associated with any active official ISP subscription. We strongly discourage anyone from retaining or modifying equipment that is still under an active service agreement.
+
 [![Hardware](https://img.shields.io/badge/Hardware-JODU52140%20(HW%20v1.3)-blue.svg)]()
 [![Platform](https://img.shields.io/badge/SoC-Qualcomm%20SDX65%20(SDXLEMUR)-green.svg)]()
 [![OS](https://img.shields.io/badge/OS-QTI%20Linux%205.4.242--perf-orange.svg)]()
