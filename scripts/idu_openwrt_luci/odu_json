@@ -1,0 +1,62 @@
+#!/bin/sh
+. /etc/odu.conf
+RESP=$(wget --no-check-certificate -qO- --post-data="username=${ODU_USER}&password=${ODU_PASS}" "${ODU_URL}/jiooscc/auth/login" 2>/dev/null)
+TOKEN=$(echo "$RESP" | jsonfilter -e "@.token" 2>/dev/null)
+if [ -z "$TOKEN" ]; then
+    echo "{\"error\":\"ODU login failed\"}"
+    exit 0
+fi
+if [ "$1" = "reboot" ]; then
+    wget --no-check-certificate -qO- --post-data="{}" --header="auth-token: ${TOKEN}" "${ODU_URL}/jiooscc/api/system/reboot" 2>/dev/null
+    exit 0
+fi
+if [ "$1" = "setapn" ] && [ -n "$2" ]; then
+    wget --no-check-certificate -qO- --method=PUT --body-data="{\"apn_name\":\"$2\",\"apn_connection_type\":\"IPV4_IPV6\",\"apn_network_attach_type\":\"AUTO\"}" --header="Content-Type: application/json" --header="auth-token: ${TOKEN}" "${ODU_URL}/jiooscc/api/cellular/defaultAPN" 2>/dev/null
+    exit 0
+fi
+if [ "$1" = "setdmz" ] && [ -n "$2" ]; then
+    if [ "$2" = "off" ]; then
+        EN="false"; IP=""
+    else
+        EN="true"; IP="$2"
+    fi
+    wget --no-check-certificate -qO- --method=PUT --body-data="{\"firewall_enable\":true,\"dmz_enable\":${EN},\"dmz_ip\":\"${IP}\",\"dmz_ip_type\":\"IPV4\"}" --header="Content-Type: application/json" --header="auth-token: ${TOKEN}" "${ODU_URL}/jiooscc/api/firewallInfo" 2>/dev/null
+    exit 0
+fi
+if [ "$1" = "sendsms" ] && [ -n "$2" ] && [ -n "$3" ]; then
+    NUM="$2"
+    shift 2
+    MSG=$(printf "%s" "$*" | sed 's/\\/\\\\/g; s/"/\\"/g')
+    wget --no-check-certificate -qO- --method=PUT --body-data="{\"recipients\":[\"${NUM}\"],\"message\":\"${MSG}\"}" --header="Content-Type: application/json" --header="auth-token: ${TOKEN}" "${ODU_URL}/jiooscc/api/sms/send" 2>/dev/null
+    exit 0
+fi
+if [ "$1" = "radio" ] && [ -n "$2" ]; then
+    wget --no-check-certificate -qO- --post-data="$2" --header="Content-Type: application/json" --header="auth-token: ${TOKEN}" "${ODU_URL}/jiooscc/api/ext/radio" 2>/dev/null
+    exit 0
+fi
+get_ep() {
+    OUT=$(wget --no-check-certificate -qO- --header="auth-token: ${TOKEN}" "${ODU_URL}$1" 2>/dev/null)
+    [ -z "$OUT" ] && echo "{}" || echo "$OUT"
+}
+DEV=$(get_ep "/jiooscc/api/web/deviceInfo")
+CELL=$(get_ep "/jiooscc/api/cellularInfo")
+NET=$(get_ep "/jiooscc/api/cellular/network")
+CFG=$(get_ep "/jiooscc/api/cellular/config")
+APN=$(get_ep "/jiooscc/api/cellular/defaultAPN")
+CONN=$(get_ep "/jiooscc/api/connectionInfo")
+UTIL=$(get_ep "/jiooscc/api/deviceUtilization")
+ETH=$(get_ep "/jiooscc/api/ethStatus")
+LAN=$(get_ep "/jiooscc/api/lanMode")
+BT=$(get_ep "/jiooscc/api/bluetooth")
+FW=$(get_ep "/jiooscc/api/firewallInfo")
+ALG=$(get_ep "/jiooscc/api/algInfo")
+OVPN=$(get_ep "/jiooscc/api/openVpnInfo")
+IPSEC=$(get_ep "/jiooscc/api/ipsecInfo")
+EOGRE=$(get_ep "/jiooscc/api/eogre")
+RADVD=$(get_ep "/jiooscc/api/radvd")
+TCPD=$(get_ep "/jiooscc/api/system/tcpDumpSettings")
+HLTH=$(get_ep "/jiooscc/api/system/healthMonitor")
+SMSC=$(get_ep "/jiooscc/api/sms/settings")
+SMSI=$(get_ep "/jiooscc/api/sms/inbox")
+EXT=$(get_ep "/jiooscc/api/ext/telemetry")
+printf "{\"device\":%s,\"cellular\":%s,\"network\":%s,\"cfg\":%s,\"apn\":%s,\"connection\":%s,\"util\":%s,\"eth\":%s,\"lan\":%s,\"bt\":%s,\"fw\":%s,\"alg\":%s,\"ovpn\":%s,\"ipsec\":%s,\"eogre\":%s,\"radvd\":%s,\"tcpd\":%s,\"hlth\":%s,\"smsc\":%s,\"smsi\":%s,\"ext\":%s}\n" "$DEV" "$CELL" "$NET" "$CFG" "$APN" "$CONN" "$UTIL" "$ETH" "$LAN" "$BT" "$FW" "$ALG" "$OVPN" "$IPSEC" "$EOGRE" "$RADVD" "$TCPD" "$HLTH" "$SMSC" "$SMSI" "$EXT"

@@ -1,0 +1,13 @@
+{
+	"admin/status/odu": {
+		"title": "5G ODU",
+		"order": 5,
+		"action": {
+			"type": "view",
+			"path": "status/odu"
+		},
+		"depends": {
+			"acl": [ "luci-app-odu" ]
+		}
+	}
+}

@@ -1,0 +1,21 @@
+{
+	"luci-app-odu": {
+		"description": "Grant access to 5G ODU Status view",
+		"read": {
+			"file": {
+				"/usr/bin/odu_json": [ "exec" ]
+			},
+			"ubus": {
+				"file": [ "exec" ]
+			}
+		},
+		"write": {
+			"file": {
+				"/usr/bin/odu_json": [ "exec" ]
+			},
+			"ubus": {
+				"file": [ "exec" ]
+			}
+		}
+	}
+}

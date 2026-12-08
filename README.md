@@ -21,6 +21,7 @@ Comprehensive reverse-engineering documentation, system architecture analysis, c
 - [System Architecture](#-system-architecture)
 - [Quectel RG520F-JO Chip Unhide & Unlock Guide](docs/QUECTEL_RG520F_JO_CHIP_UNHIDE.md)
 - [JODU52140 Engineering Access, Physical SIM Mod & ACS Bypass Guide](docs/JODU52140_ENGINEERING_ACCESS_GUIDE.md)
+- [Beginner's Guide: Persistence, SMS, RF Lock & OpenWrt IDU Dashboard](docs/BEGINNER_ODU_IDU_OPENWRT_GUIDE.md)
 - [Unlocked Web UI & Standalone Router Mode](#-unlocked-web-ui--standalone-router-mode)
 - [Verified Hidden Features & Hardware Capabilities](#-verified-hidden-features--hardware-capabilities)
   - [1. Voice Calling Architecture (VoNR / VoLTE & jiocall_server)](#1-voice-calling-architecture-vonr--volte--jiocall_server)
@@ -254,7 +255,11 @@ All customizations (Web UI patches, Router mode, ACS kill, HPUE Power Class 1.5,
 
 * **Persistence Directory:** `/usrdata/custom_unhide/` (stored on writable UBI partition `/dev/ubi0_4`).
 * **Boot Script:** `/usrdata/custom_unhide/apply_unhide.sh`.
-* **Systemd Service:** `/etc/systemd/system/basic.target.wants/unhide.service`.
+* **Systemd Service:** `/etc/systemd/system/basic.target.wants/unhide.service` (or `/etc/cron/root` via BusyBox `crond -c /etc/cron`, which reliably triggers after `/usrdata/etc` is bind-mounted).
+
+> **New:** See [docs/BEGINNER_ODU_IDU_OPENWRT_GUIDE.md](docs/BEGINNER_ODU_IDU_OPENWRT_GUIDE.md) for the complete beginner-friendly walkthrough covering `crond` persistence, 6-port USB unlock, direct `/dev/at_mdm0` SMS, RF Band/Cell Lock, and the **OpenWrt IDU (`Status -> 5G ODU`)** LuCI dashboard (`scripts/idu_openwrt_luci/`).
+
+![OpenWrt IDU 5G ODU Dashboard](docs/images/idu_luci_odu_rf_sms.png)
 
 ### apply_unhide.sh Summary:
 ```sh
