@@ -19,6 +19,18 @@ Comprehensive reverse-engineering documentation, system architecture analysis, c
 
 ![Unlocked Web UI](docs/images/web_ui_unlocked.png)
 
+## 🌌 Power UI v5.0 — Full-Screen 3D WebGL Command Center
+
+Offline, self-hosted **Three.js 3D WebGL Command Center** (`power_ui/`) with live NR5G-SA telemetry, 4x4 MIMO matrix, 5G/4G band & PCI locking, HPUE PC1.5, TTL mangle (`64/65/128`), ACS/TR-069 block, WAN firewall hardening, eSIM/SMS, PCAP capture, and a 60-command AT library. See **[docs/POWER_UI_V5.md](docs/POWER_UI_V5.md)** and sanitized reports: [Reverse Discovery](docs/reports/REVERSE_DISCOVERY_REPORT.md) | [Deep Partition](docs/reports/DEEP_PARTITION_REPORT.md) | [Complete Hidden Secrets](docs/reports/COMPLETE_HIDDEN_SECRETS_REPORT.md).
+
+| 3D WebGL Command Center (Live NR5G-SA `n78`, IMEI Redacted) | Bands, PCI Lock & HPUE Panel |
+|---|---|
+| ![Power UI v5.0 3D Command Center](docs/screenshots/power_ui_v5_3d.png) | ![Bands, PCI & HPUE](docs/screenshots/power_ui_v5_bands_pci.png) |
+
+| Login Gate | `01_18_00_S` MTD Partition Dump Overview |
+|---|---|
+| ![Power UI v5.0 Login](docs/screenshots/power_ui_v5_login.png) | ![MTD Dump](docs/screenshots/mtd_dump_01_18_00_S.png) |
+
 ---
 
 ## 📑 Table of Contents
