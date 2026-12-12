@@ -6,3 +6,12 @@ __pycache__/
 *.swp
 *~
 *.img
+
+# Private firmware dumps & large binary archives
+mtd_dump_01_18_00_S/
+*.bin
+*.zip
+*.pdf
+*.tar.gz
+auth.conf
+telegram.conf

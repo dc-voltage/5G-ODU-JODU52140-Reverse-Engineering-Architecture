@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#070d1a">
+<link rel="manifest" href="/manifest.json">
+<title>JODU52140 Power UI v5.0</title>
+<style>
+:root{
+  --glass:rgba(10,16,28,0.58);
+  --glass2:rgba(12,22,40,0.78);
+  --line:rgba(56,189,248,0.25);
+  --line2:rgba(56,189,248,0.45);
+  --txt:#e8f2ff;
+  --muted:#8aa4cc;
+  --cyan:#38bdf8;
+  --accent:#00e5ff;
+  --green:#12f08a;
+  --amber:#ffb300;
+  --red:#ff3d71;
+  --purple:#9d4edd;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+html,body{width:100%;height:100%;overflow:hidden;background:#040812;color:var(--txt)}
+#webgl-stage{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;touch-action:none;cursor:grab}
+#webgl-stage:active{cursor:grabbing}
+.glass{background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);box-shadow:0 8px 32px rgba(0,0,0,0.45);border-radius:16px}
+#hud{position:fixed;inset:0;z-index:10;pointer-events:none;transition:opacity .35s ease}
+#hud .pe{pointer-events:auto}
+body.full3d #hud .hide3d{opacity:0;pointer-events:none;transform:scale(0.97)}
+.hide3d{transition:opacity .35s ease,transform .35s ease}
+
+/* Top Floating Status Pill */
+#topBar{position:fixed;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;max-width:96vw;overflow-x:auto;white-space:nowrap;z-index:20}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:13px;letter-spacing:.4px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px var(--amber);animation:pulse 1.8s infinite}
+.dot.ok{background:var(--green);box-shadow:0 0 12px var(--green)}
+.dot.bad{background:var(--red);box-shadow:0 0 12px var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+.pill{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:rgba(15,28,52,.55);color:var(--muted)}
+.pill.ok{color:var(--green);border-color:rgba(18,240,138,.45)}
+.pill.warn{color:var(--amber);border-color:rgba(255,179,0,.45)}
+.pill.bad{color:var(--red);border-color:rgba(255,61,113,.45)}
+.pill.cyan{color:var(--cyan);border-color:rgba(56,189,248,.45)}
+
+/* Floating Left & Right Wings */
+.wing{position:fixed;top:64px;bottom:84px;width:252px;display:flex;flex-direction:column;gap:10px;overflow-y:auto;padding:2px;scrollbar-width:none}
+.wing::-webkit-scrollbar{display:none}
+#wingL{left:14px}
+#wingR{right:14px}
+.card{padding:12px 14px}
+.card h3{font-size:11px;letter-spacing:.9px;text-transform:uppercase;color:var(--cyan);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+
+/* Radial Gauges */
+.gRow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.gBox svg{width:68px;height:46px}
+.gArcBg{fill:none;stroke:rgba(255,255,255,.1);stroke-width:6;stroke-linecap:round}
+.gArc{fill:none;stroke:var(--cyan);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset .5s,stroke .4s}
+.gVal{font-size:15px;font-weight:800;margin-top:-10px}
+.gLbl{font-size:10px;color:var(--muted)}
+
+/* Metric lines & MIMO bars */
+.kv{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid rgba(56,189,248,.1)}
+.kv:last-child{border-bottom:none}
+.kv span{color:var(--muted)}
+.kv b{font-family:ui-monospace,monospace;font-size:11.5px}
+.mBar{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:11px;padding:4px 0;border-bottom:1px solid rgba(56,189,248,.08)}
+.mBar:last-child{border-bottom:none}
+.sub{font-size:10px;color:var(--muted)}
+.bigSpeed{font-size:20px;font-weight:800;font-family:ui-monospace,monospace}
+
+/* Bottom Floating Control Dock */
+#dock{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:6px;padding:8px 12px;border-radius:20px;max-width:96vw;overflow-x:auto;z-index:25}
+.dockBtn{display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(16,28,52,.55);border:1px solid var(--line);color:var(--txt);padding:7px 11px;border-radius:12px;cursor:pointer;font-size:10.5px;min-width:62px;transition:all .18s}
+.dockBtn:hover,.dockBtn.active{border-color:var(--accent);background:rgba(0,229,255,.18);transform:translateY(-2px);box-shadow:0 0 16px rgba(0,229,255,.25)}
+.dockBtn .ico{font-size:16px;line-height:1}
+
+/* Glass Modal Drawer */
+#modalMask{position:fixed;inset:0;z-index:40;background:rgba(2,6,14,.45);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:16px}
+#modalMask.open{display:flex}
+#modal{width:min(960px,96vw);max-height:84vh;display:flex;flex-direction:column;overflow:hidden;background:var(--glass2);border:1px solid var(--line2);border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.65)}
+#modalHdr{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line)}
+#modalHdr h2{font-size:14px;letter-spacing:.7px;text-transform:uppercase;color:var(--accent)}
+#modalBody{padding:14px 18px;overflow-y:auto;flex:1}
+.mPane{display:none}.mPane.active{display:block}
+
+/* Form Elements */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}
+.subCard{background:rgba(7,14,28,.55);border:1px solid var(--line);border-radius:12px;padding:12px}
+.subCard h4{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--cyan);margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+button,select,input,textarea{background:rgba(9,18,36,.85);color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px}
+button{cursor:pointer;transition:.15s}
+button:hover{border-color:var(--accent)}
+button.primary{background:linear-gradient(135deg,#0284c7,#06b6d4);border-color:transparent;color:#021018;font-weight:700}
+button.danger{background:rgba(255,61,113,.2);border-color:rgba(255,61,113,.5);color:#ff8ea9}
+.bands{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.bands label{display:flex;align-items:center;gap:4px;font-size:11px;background:rgba(9,18,36,.75);border:1px solid var(--line);padding:4px 7px;border-radius:6px;cursor:pointer}
+pre{background:rgba(4,9,20,.85);border:1px solid var(--line);border-radius:8px;padding:8px;font-family:ui-monospace,monospace;font-size:11px;max-height:170px;overflow:auto;white-space:pre-wrap;color:#b8d7f5;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:6px}
+th,td{padding:5px 6px;border-bottom:1px solid rgba(56,189,248,.12);text-align:left}
+th{color:var(--muted);font-size:10px;text-transform:uppercase}
+.trow{display:grid;grid-template-columns:130px 1fr 48px;gap:8px;align-items:center;font-size:11px;margin:4px 0}
+.tbar{height:6px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden}
+.tfill{height:100%;background:linear-gradient(90deg,#12f08a,#00e5ff)}
+.tfill.warm{background:linear-gradient(90deg,#ffb300,#ff3d71)}
+.alignBig{font-size:44px;font-weight:900;color:var(--accent);text-align:center}
+.alignMeter{height:18px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:12px 0}
+.alignFill{height:100%;background:linear-gradient(90deg,#ff3d71,#ffb300,#00e5ff,#12f08a);transition:width .35s}
+
+/* Login Gate */
+#loginMask{position:fixed;inset:0;z-index:100;background:rgba(4,8,18,.78);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center}
+.loginCard{width:330px;padding:24px;display:flex;flex-direction:column;gap:10px}
+#toast{position:fixed;top:64px;left:50%;transform:translateX(-50%);background:rgba(10,18,34,.92);border:1px solid var(--accent);padding:7px 14px;border-radius:999px;font-size:12px;display:none;z-index:120}
+
+@media(max-width:860px){
+  .wing{display:none}
+  #topBar{font-size:10.5px;padding:6px 10px}
+}
+</style>
+</head>
+<body>
+<div id="webgl-stage"></div>
+
+<div id="loginMask">
+  <div class="glass loginCard">
+    <h2 style="text-align:center;color:var(--accent);letter-spacing:1px">JODU52140 v5.0</h2>
+    <div class="sub" style="text-align:center">3D WebGL Command Center &bull; Offline</div>
+    <input type="text" id="loginUser" value="admin" placeholder="Username">
+    <input type="password" id="loginPass" placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="primary" onclick="doLogin()">Unlock Command Center</button>
+    <div id="loginErr" style="color:var(--red);font-size:11.5px;text-align:center;min-height:16px"></div>
+  </div>
+</div>
+
+<div id="hud">
+  <header id="topBar" class="glass pe">
+    <div class="brand"><div id="statusDot" class="dot"></div>JODU52140 v5.0</div>
+    <span class="pill cyan" id="bBand">BAND: --</span>
+    <span class="pill" id="bRrc">RRC: --</span>
+    <span class="pill" id="bState">--</span>
+    <span class="pill ok" id="bAcs">ACS: BLOCKED</span>
+    <span class="pill ok" id="bVbatTop">VBAT --</span>
+    <span class="pill" id="bTempTop">PA --</span>
+    <button id="btnFull3d" class="pill cyan" style="cursor:pointer" onclick="toggleFull3d()">3D Full View</button>
+    <button class="pill" style="cursor:pointer" onclick="doLogout()">Logout</button>
+  </header>
+
+  <aside id="wingL" class="wing hide3d pe">
+    <div class="glass card">
+      <h3>Live RF Telemetry <span class="sub" id="lastTs">--</span></h3>
+      <div class="gRow">
+        <div class="gBox">
+          <svg viewBox="0 0 100 62"><path class="gArcBg" d="M12,56 A40,40 0 0,1 88,56"/><path id="arcRsrp" class="gArc" stroke-dasharray="126" stroke-dashoffset="126" d="M12,56 A40,40 0 0,1 88,56"/></svg>
+          <div class="gVal" id="valRsrp">--</div><div class="gLbl">RSRP dBm</div>
+        </div>
+        <div class="gBox">
+          <svg viewBox="0 0 100 62"><path class="gArcBg" d="M12,56 A40,40 0 0,1 88,56"/><path id="arcRsrq" class="gArc" stroke-dasharray="126" stroke-dashoffset="126" d="M12,56 A40,40 0 0,1 88,56"/></svg>
+          <div class="gVal" id="valRsrq">--</div><div class="gLbl">RSRQ dB</div>
+        </div>
+        <div class="gBox">
+          <svg viewBox="0 0 100 62"><path class="gArcBg" d="M12,56 A40,40 0 0,1 88,56"/><path id="arcSinr" class="gArc" stroke-dasharray="126" stroke-dashoffset="126" d="M12,56 A40,40 0 0,1 88,56"/></svg>
+          <div class="gVal" id="valSinr">--</div><div class="gLbl">SINR dB</div>
+        </div>
+      </div>
+      <div class="kv" style="margin-top:8px"><span>Tech / Duplex</span><b id="vTech">--</b></div>
+      <div class="kv"><span>PCI / ARFCN</span><b id="vPciArfcn">-- / --</b></div>
+      <div class="kv"><span>Cell ID</span><b id="vCid">--</b></div>
+      <div class="kv"><span>Tower Dist (TA)</span><b id="vTaDist" style="color:var(--accent)">--</b></div>
+      <div class="kv"><span>PLMN</span><b id="vPlmn">-- / --</b></div>
+      <div class="kv"><span>SIM / APN</span><b id="vSimApn">--</b></div>
+    </div>
+    <div class="glass card">
+      <h3>4x4 MIMO Matrix <button style="padding:2px 7px;font-size:10px" onclick="loadMimo()">Poll</button></h3>
+      <div class="mBar"><span><b>ANT0</b> P130 TRX0</span><b id="mAnt0">--</b></div>
+      <div class="mBar"><span><b>ANT1</b> P157 DRX</span><b id="mAnt1">--</b></div>
+      <div class="mBar"><span><b>ANT2</b> P166 PRX</span><b id="mAnt2">--</b></div>
+      <div class="mBar"><span><b>ANT3</b> P184 TRX1</span><b id="mAnt3">--</b></div>
+      <div class="sub" style="margin-top:4px">UL 2x2: ANT0+ANT3 (HPUE Class 2 n78)</div>
+    </div>
+  </aside>
+
+  <aside id="wingR" class="wing hide3d pe">
+    <div class="glass card">
+      <h3>Live Throughput</h3>
+      <div style="display:flex;justify-content:space-between;align-items:baseline">
+        <div><div class="sub">DOWN</div><div class="bigSpeed" style="color:var(--cyan)" id="vRx">0.00</div></div>
+        <div style="text-align:right"><div class="sub">UP</div><div class="bigSpeed" style="color:var(--green)" id="vTx">0.00</div></div>
+      </div>
+      <div class="sub" style="margin-top:4px">Units: Mbps &bull; <span id="vWanIf">rmnet_data0</span></div>
+      <canvas id="tpCanvas" width="220" height="58" style="width:100%;height:58px;margin-top:6px"></canvas>
+    </div>
+    <div class="glass card">
+      <h3>System &amp; Power</h3>
+      <div class="kv"><span>VBAT_BB</span><b id="vVbatW">--</b></div>
+      <div class="kv"><span>ADC0 P241</span><b id="vAdc0W">--</b></div>
+      <div class="kv"><span>RAM Avail</span><b id="vMemW">--</b></div>
+      <div class="kv"><span>LAN IP</span><b id="vLanIpW">--</b></div>
+      <div class="kv"><span>WAN IP</span><b id="vWanIpW">--</b></div>
+      <div class="kv"><span>TTL Mangle</span><b id="vTtlW">OFF</b></div>
+      <div class="kv"><span>IMEI</span><b id="vImeiW">--</b></div>
+    </div>
+    <div class="glass card">
+      <h3>Signal Trend</h3>
+      <canvas id="trendCanvas" width="220" height="56" style="width:100%;height:56px"></canvas>
+      <div class="sub" style="margin-top:4px">Drag 3D scene to orbit &bull; Scroll to zoom</div>
+    </div>
+  </aside>
+
+  <nav id="dock" class="glass hide3d pe">
+    <button class="dockBtn" onclick="openModal('align','Antenna Align & Tower Radar')"><span class="ico">&#x1F4E1;</span>Align</button>
+    <button class="dockBtn" onclick="openModal('sim','SIM, eSIM & APN')"><span class="ico">&#x1F4F6;</span>SIM/APN</button>
+    <button class="dockBtn" onclick="openModal('lock','Bands, PCI & HPUE')"><span class="ico">&#x1F512;</span>5G Lock</button>
+    <button class="dockBtn" onclick="openModal('net','Network, DNS & VPN')"><span class="ico">&#x1F310;</span>Network</button>
+    <button class="dockBtn" onclick="openModal('fw','Firewall, TTL & ACS')"><span class="ico">&#x1F6E1;</span>Firewall</button>
+    <button class="dockBtn" onclick="openModal('pro','Pro+ Tools & Backup')"><span class="ico">&#x26A1;</span>Pro+</button>
+    <button class="dockBtn" onclick="openModal('eng','Engineer Lab & AT')"><span class="ico">&#x1F527;</span>Lab</button>
+  </nav>
+</div>
+
+<div id="modalMask" onclick="if(event.target===this)closeModal()">
+  <div id="modal">
+    <div id="modalHdr"><h2 id="modalTitle">Panel</h2><button onclick="closeModal()">&#x2715; Close</button></div>
+    <div id="modalBody">
+
+      <!-- ALIGN -->
+      <div id="pane-align" class="mPane">
+        <div class="grid">
+          <div class="subCard">
+            <h4>High-Contrast Antenna Alignment</h4>
+            <div class="alignBig" id="alignRsrp">-- dBm</div>
+            <div style="text-align:center;font-size:20px;color:var(--green)" id="alignSinr">SINR: -- dB</div>
+            <div class="sub" style="text-align:center;margin-top:6px" id="alignMeta">PCI -- &bull; ARFCN -- &bull; Band --</div>
+            <div class="sub" style="text-align:center;margin-top:4px;color:var(--accent)" id="alignTa">Tower Distance (TA): --</div>
+            <div class="alignMeter"><div id="alignFill" class="alignFill" style="width:0%"></div></div>
+            <div class="row" style="justify-content:center">
+              <button id="btnBeep" class="primary" onclick="toggleBeep()">Start Audio Tone Beeper</button>
+            </div>
+          </div>
+          <div class="subCard">
+            <h4>Neighbour Tower Radar <button class="primary" onclick="scanCells()">Scan</button></h4>
+            <pre id="radarOut">Click Scan (AT+QENG="neighbourcell")</pre>
+            <h4 style="margin-top:10px">Cell Sightings History</h4>
+            <table><thead><tr><th>Cell ID</th><th>PCI</th><th>ARFCN</th><th>Band</th><th>RSRP</th></tr></thead><tbody id="cellRows"><tr><td colspan="5" class="sub">Waiting...</td></tr></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SIM / APN -->
+      <div id="pane-sim" class="mPane">
+        <div class="grid">
+          <div class="subCard">
+            <h4>SIM Slot, APN &amp; WAN</h4>
+            <div class="row"><span class="pill" id="vSimSlot">Slot: --</span><button onclick="setSim(1)">Slot 1 (Phys)</button><button onclick="setSim(2)">Slot 2 (eSIM)</button></div>
+            <div class="row"><input id="inApn" placeholder="APN (e.g. jionet)" style="flex:1"><select id="selPdp"><option value="IPV4V6">IPV4V6</option><option value="IP">IP</option><option value="IPV6">IPV6</option></select><button class="primary" onclick="setApn()">Save APN</button></div>
+            <div class="row"><button onclick="apnRepair('fix')">Fix APN Mismatch</button><button onclick="apnRepair('ims')">Add IMS APN</button></div>
+            <div class="row"><button class="primary" onclick="wanCtrl('connect')">Connect</button><button onclick="wanCtrl('disconnect')">Disconnect</button><button class="danger" onclick="wanCtrl('reset')">RF Reset</button></div>
+          </div>
+          <div class="subCard">
+            <h4>eSIM LPA Manager</h4>
+            <div class="row"><button class="primary" onclick="esimList()">Refresh Profiles</button></div>
+            <div class="row"><input id="inAct" placeholder="SM-DP+ Activation Code" style="flex:1"><button onclick="esimInstall()">Install</button></div>
+            <pre id="esimOut">Click Refresh Profiles...</pre>
+          </div>
+          <div class="subCard">
+            <h4>IMS / VoNR &amp; Registration</h4>
+            <div class="row"><button class="primary" onclick="loadCops()">Query Status</button><button onclick="setIms(1)">IMS ON</button><button onclick="setIms(2)">IMS OFF</button><button onclick="setIms(0)">Auto</button></div>
+            <pre id="copsOut">Click Query Status...</pre>
+          </div>
+          <div class="subCard">
+            <h4>SMS Inbox &amp; Composer</h4>
+            <div class="row"><button class="primary" onclick="smsList()">Read Inbox</button></div>
+            <div class="row"><input id="inSmsNum" placeholder="Phone #" style="width:120px"><input id="inSmsMsg" placeholder="Message..." style="flex:1"><button onclick="smsSend()">Send</button></div>
+            <pre id="smsOut">Click Read Inbox...</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5G LOCK -->
+      <div id="pane-lock" class="mPane">
+        <div class="grid">
+          <div class="subCard">
+            <h4>Mode &amp; Band Locking</h4>
+            <div class="row"><select id="selMode"><option value="LTE:NR5G">LTE:NR5G (Auto)</option><option value="NR5G">NR5G Only</option><option value="LTE">LTE Only</option><option value="AUTO">AUTO</option></select><button class="primary" onclick="setMode()">Set Mode</button></div>
+            <div class="sub" style="margin-top:8px">5G NR Bands</div>
+            <div class="bands" id="nrBands">
+              <label><input type="checkbox" value="1">n1</label><label><input type="checkbox" value="3">n3</label><label><input type="checkbox" value="5">n5</label><label><input type="checkbox" value="8">n8</label>
+              <label><input type="checkbox" value="28">n28</label><label><input type="checkbox" value="40">n40</label><label><input type="checkbox" value="77">n77</label><label><input type="checkbox" value="78">n78</label>
+            </div>
+            <div class="sub" style="margin-top:8px">4G LTE Bands</div>
+            <div class="bands" id="lteBands">
+              <label><input type="checkbox" value="1">B1</label><label><input type="checkbox" value="3">B3</label><label><input type="checkbox" value="5">B5</label>
+              <label><input type="checkbox" value="8">B8</label><label><input type="checkbox" value="40">B40</label><label><input type="checkbox" value="41">B41</label>
+            </div>
+            <div class="row"><button class="primary" onclick="setBands()">Apply Bands</button><button onclick="setHpue(1)">HPUE PC1.5 ON</button><button onclick="setHpue(0)">PC1.5 OFF</button><button onclick="loadHpue()">Read</button></div>
+            <div class="row"><span class="pill" id="bHpue">HPUE PC1.5: --</span><select id="selNrDis"><option value="0">SA+NSA</option><option value="1">Disable SA</option><option value="2">Disable NSA</option></select><button onclick="setNrDis()">Apply SA/NSA</button></div>
+          </div>
+          <div class="subCard">
+            <h4>5G / 4G Cell Lock &amp; MBN Profile</h4>
+            <div class="row"><span class="pill" id="vPciLock">PCI Lock: 0</span></div>
+            <div class="row"><input id="inPci" placeholder="5G PCI" style="width:76px"><input id="inArfcn" placeholder="NR-ARFCN" style="width:96px"><select id="inScs"><option value="30">30kHz</option><option value="15">15kHz</option></select><button class="primary" onclick="lockPci()">Lock 5G</button><button onclick="unlockPci()">Unlock</button></div>
+            <div class="row"><button onclick="lockCurrentPci()">Lock Current Serving Cell</button></div>
+            <div class="row"><input id="inLteEarfcn" placeholder="LTE EARFCN" style="width:96px"><input id="inLtePci" placeholder="PCI" style="width:70px"><button class="primary" onclick="lockLte()">Lock 4G</button><button onclick="unlockLte()">Unlock</button></div>
+            <div class="row"><button class="primary" onclick="loadMbn()">List MBNs</button><button onclick="setMbnAuto(1)">AutoSel ON</button><button onclick="setMbnAuto(0)">OFF</button></div>
+            <div class="row"><input id="inMbn" placeholder="ROW_Commercial" style="flex:1"><button onclick="selectMbn()">Select MBN</button></div>
+            <pre id="mbnOut">Click List MBNs...</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- NETWORK -->
+      <div id="pane-net" class="mPane">
+        <div class="grid">
+          <div class="subCard">
+            <h4>LAN Mode, MAC, DNS &amp; DHCP</h4>
+            <div class="row"><button onclick="setLanMode(1)">Router Mode</button><button onclick="setLanMode(3)">EoGRE/Bridge</button><button onclick="setIppt(1)">IP PT ON</button><button onclick="setIppt(0)">OFF</button></div>
+            <div class="row"><input id="inMac" placeholder="XX:XX:XX:XX:XX:XX" style="flex:1"><button onclick="setMac()">Set MAC</button></div>
+            <div class="row"><button onclick="setDns('auto')">Auto DNS</button><button onclick="setDns('1.1.1.1,1.0.0.1')">Cloudflare</button><button onclick="setDns('94.140.14.14,94.140.15.15')">AdGuard</button><button onclick="setDns('8.8.8.8,8.8.4.4')">Google</button></div>
+            <div class="row"><input id="inDhcpIp" placeholder="LAN IP" style="width:110px"><input id="inDhcpS" placeholder="Start" style="width:105px"><input id="inDhcpE" placeholder="End" style="width:105px"><button class="primary" onclick="saveDhcp()">Save DHCP</button></div>
+          </div>
+          <div class="subCard">
+            <h4>Clients, Link &amp; Routing <button class="primary" onclick="loadFullState();loadClients()">Refresh</button></h4>
+            <div class="kv"><span>eth0 Link</span><b id="vEthLink">--</b></div>
+            <table><thead><tr><th>Host</th><th>IP</th><th>MAC</th><th>Src</th></tr></thead><tbody id="clientRows"><tr><td colspan="4" class="sub">Click Refresh</td></tr></tbody></table>
+            <pre id="routeOut" style="max-height:110px">Click Refresh...</pre>
+          </div>
+          <div class="subCard">
+            <h4>OpenVPN / IPsec</h4>
+            <div class="row"><button onclick="vpnCtrl('openvpn','status')">OVPN Status</button><button onclick="vpnCtrl('openvpn','start')">Start</button><button onclick="vpnCtrl('openvpn','stop')">Stop</button></div>
+            <div class="row"><button onclick="vpnCtrl('ipsec','status')">IPsec Status</button><button onclick="vpnCtrl('ipsec','start')">Start</button><button onclick="vpnCtrl('ipsec','stop')">Stop</button></div>
+            <pre id="vpnOut">--</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- FIREWALL -->
+      <div id="pane-fw" class="mPane">
+        <div class="grid">
+          <div class="subCard">
+            <h4>TTL / HL Mangle &amp; ACS Shield</h4>
+            <div class="row"><button onclick="setTtl(0)">TTL OFF</button><button onclick="setTtl(64)">TTL 64</button><button class="primary" onclick="setTtl(65)">TTL 65</button><button onclick="setTtl(128)">TTL 128</button></div>
+            <div class="row"><button class="danger" onclick="enforceAcs()">Re-Apply Jio ACS/TR-069 Block</button></div>
+            <div class="row"><button onclick="fwOp('upnp',1)">UPnP ON</button><button onclick="fwOp('upnp',0)">OFF</button><button onclick="fwOp('alg',1)">ALG ON</button><button onclick="fwOp('alg',0)">OFF</button></div>
+            <div class="row"><input id="inDmz" placeholder="DMZ IP (empty=off)" style="flex:1"><button onclick="setDmz()">Set DMZ</button></div>
+          </div>
+          <div class="subCard">
+            <h4>Port Forwarding</h4>
+            <div class="row"><select id="pfProto"><option value="tcp">TCP</option><option value="udp">UDP</option><option value="tcpudp">BOTH</option></select><input id="pfExt" placeholder="Ext" style="width:58px"><input id="pfIp" placeholder="Target IP" style="width:110px"><input id="pfInt" placeholder="Int" style="width:58px"><button class="primary" onclick="addPf()">Add</button></div>
+            <pre id="fwOut">--</pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- PRO+ -->
+      <div id="pane-pro" class="mPane">
+        <div class="grid">
+          <div class="subCard">
+            <h4>5G Auto-Heal Watchdog</h4>
+            <div class="row"><span class="pill" id="bWd">OFF</span><button class="primary" onclick="setWd(1)">Enable</button><button class="danger" onclick="setWd(0)">Disable</button><button onclick="loadWd()">Log</button></div>
+            <pre id="wdLog">--</pre>
+          </div>
+          <div class="subCard">
+            <h4>Telegram Alerts</h4>
+            <div class="row"><input id="inTgTok" placeholder="Bot Token" style="flex:1"></div>
+            <div class="row"><input id="inTgChat" placeholder="Chat ID" style="flex:1"><button class="primary" onclick="saveTg()">Save</button><button onclick="testTg()">Test</button></div>
+          </div>
+          <div class="subCard">
+            <h4>Native ODU Speedtest &amp; Ping</h4>
+            <div style="font-size:26px;font-weight:800;color:var(--green)" id="spdVal">-- Mbps</div>
+            <div class="sub" id="spdMeta">Direct from ODU (Cloudflare 25 MB)</div>
+            <div class="row"><button class="primary" onclick="runSpeedtest()">Run Speedtest</button><button onclick="dlBackup()">Backup .tar.gz</button></div>
+            <div class="row"><input id="inPing" value="1.1.1.1" style="flex:1"><button onclick="runPing()">Ping</button><button onclick="runDns()">DNS</button></div>
+            <pre id="pingOut" style="max-height:90px">--</pre>
+          </div>
+          <div class="subCard">
+            <h4>Scheduled Auto-Reboot</h4>
+            <div class="row"><select id="arSch"><option value="0">Disabled</option><option value="1">Daily</option></select><input id="arTime" value="03:30" style="width:74px"><button class="primary" onclick="saveAr()">Save</button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ENGINEER LAB -->
+      <div id="pane-eng" class="mPane">
+        <div class="grid">
+          <div class="subCard">
+            <h4>Thermal Matrix &amp; Power Rail</h4>
+            <div class="kv"><span>VBAT_BB (AT+CBC)</span><b id="vVbat">--</b></div>
+            <div class="kv"><span>ADC0 Pin 241</span><b id="vAdc0">--</b></div>
+            <div id="vbatWarn" class="sub" style="margin:4px 0 8px;color:var(--green)">Nominal (3.3V–4.4V valid)</div>
+            <div id="thermBox"></div>
+          </div>
+          <div class="subCard">
+            <h4>LED, USB, BT, PCAP &amp; System</h4>
+            <div class="row"><select id="selLed"><option value="off">off (Stealth)</option><option value="Attached">Attached</option><option value="Searching">Searching</option><option value="Debug">Debug</option><option value="JIO_CELL">JIO_CELL</option><option value="Signal_off">Signal_off</option><option value="bt_connected">bt_connected</option><option value="Detached">Detached</option><option value="error">error</option><option value="Booting">Booting</option><option value="Power_off">Power_off</option></select><button onclick="ledCtrl(document.getElementById('selLed').value)">Set LED</button><button onclick="btCtrl(0)">BT Off</button><button onclick="btCtrl(1)">On</button></div>
+            <div class="row"><button onclick="setUsb('full')">USB Full</button><button onclick="setUsb('standard')">Std</button><button onclick="setUsb('stealth')">Stealth</button><button onclick="loadLog('syslog')">Syslog</button><button onclick="loadLog('dmesg')">Dmesg</button></div>
+            <div class="row"><select id="selPcap"><option value="bridge0">bridge0</option><option value="rmnet_data0">rmnet_data0</option><option value="eth0">eth0</option></select><button class="primary" onclick="pcapStart()">PCAP</button><button onclick="pcapStop()">Stop</button><button onclick="pcapDownload()">DL</button></div>
+            <div class="row"><input type="password" id="inNewPwd" placeholder="New UI Password" style="flex:1"><button onclick="changePwd()">Set Pwd</button><button class="danger" onclick="doReboot()">Reboot</button></div>
+            <pre id="logOut" style="max-height:90px">--</pre>
+          </div>
+          <div class="subCard">
+            <h4>5G Diagnostics &amp; PA Thermal <button class="primary" onclick="loadDiag5g()">Run</button></h4>
+            <pre id="diag5gOut">Click Run (PA sensor, thermal levels, attach, RACH)</pre>
+            <details style="margin-top:8px"><summary style="cursor:pointer;color:var(--cyan);font-size:11.5px;font-weight:700">RG520F Hardware &amp; EDL Pinout</summary>
+              <table><tbody>
+                <tr><td>USB_BOOT (EDL)</td><td>Pin 81 &rarr; 10k&Omega; &rarr; VDD_EXT (P66, 1.8V)</td></tr>
+                <tr><td>DBG_UART</td><td>Pin 105 TX / Pin 108 RX @ 1.8V</td></tr>
+                <tr><td>MAIN_UART</td><td>Pin 68 TX / Pin 70 RX</td></tr>
+                <tr><td>USIM1 / USIM2</td><td>P244–249 / P250–254</td></tr>
+                <tr><td>Reset Button</td><td>GPIO 62 (active-low)</td></tr>
+                <tr><td>RF (MHF4)</td><td>ANT0 P130, ANT1 P157, ANT2 P166, ANT3 P184</td></tr>
+              </tbody></table>
+            </details>
+          </div>
+          <div class="subCard">
+            <h4>AT Command Terminal</h4>
+            <div class="row"><input id="inAt" value='AT+QENG="servingcell"' style="flex:1"><button class="primary" onclick="runAt()">Send</button></div>
+            <div class="row"><button onclick="presetAt('AT+QENG=&quot;servingcell&quot;')">QENG</button><button onclick="presetAt('AT+QCAINFO')">CA</button><button onclick="presetAt('AT+QTEMP')">TEMP</button><button onclick="presetAt('AT+CBC')">VBAT</button></div>
+            <pre id="atOut">Ready...</pre>
+          </div>
+        </div>
+        <div class="subCard" style="margin-top:12px">
+          <h4>AT Command Library (60) <button class="primary" onclick="loadAtCat()">Load</button></h4>
+          <input id="inAtFilter" placeholder="Filter (QNW, MBN, SIM, QADC)..." style="width:100%" oninput="renderAtCat()">
+          <div style="max-height:190px;overflow:auto"><table><thead><tr><th>Cat</th><th>Command</th><th>Description</th><th></th></tr></thead><tbody id="atCatRows"><tr><td colspan="4" class="sub">Click Load</td></tr></tbody></table></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script src="/js/three.min.js"></script>
+<script>
+let token=localStorage.getItem('pui_token')||'', lastRf={}, lastNet={}, configSynced=false, beepTimer=null, audioCtx=null, atCatData=[];
+
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',2600);}
+function toggleFull3d(){
+  document.body.classList.toggle('full3d');
+  document.getElementById('btnFull3d').textContent=document.body.classList.contains('full3d')?'Show HUD':'3D Full View';
+}
+function openModal(id,title){
+  document.querySelectorAll('.mPane').forEach(p=>p.classList.remove('active'));
+  document.getElementById('pane-'+id).classList.add('active');
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalMask').classList.add('open');
+}
+function closeModal(){document.getElementById('modalMask').classList.remove('open');}
+
+async function apiPost(params){
+  const body=new URLSearchParams({...params,token}).toString();
+  const r=await fetch('/cgi-bin/api.cgi',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body});
+  const j=await r.json();
+  if(j.auth_required){document.getElementById('loginMask').style.display='flex';}
+  return j;
+}
+async function checkAuth(){
+  if(!token){document.getElementById('loginMask').style.display='flex';return;}
+  try{const r=await fetch('/cgi-bin/api.cgi?action=auth_check&token='+encodeURIComponent(token));const j=await r.json();document.getElementById('loginMask').style.display=j.authenticated?'none':'flex';}catch(e){}
+}
+async function doLogin(){
+  const username=document.getElementById('loginUser').value, password=document.getElementById('loginPass').value;
+  const r=await fetch('/cgi-bin/api.cgi',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({action:'login',username,password}).toString()});
+  const j=await r.json();
+  if(j.ok&&j.token){token=j.token;localStorage.setItem('pui_token',token);document.getElementById('loginMask').style.display='none';document.getElementById('loginErr').textContent='';toast('Command Center Unlocked');}
+  else{document.getElementById('loginErr').textContent=j.error||'Login failed';}
+}
+async function doLogout(){await apiPost({action:'logout'});token='';localStorage.removeItem('pui_token');document.getElementById('loginMask').style.display='flex';}
+
+function rsrpColor(v){return v>=-90?'#12f08a':v>=-100?'#00e5ff':v>=-109?'#ffb300':'#ff3d71';}
+function sinrColor(v){return v>=5?'#12f08a':v>=3?'#00e5ff':v>=0?'#ffb300':'#ff3d71';}
+function setArc(id,val,min,max,col){
+  const el=document.getElementById(id);if(!el)return;
+  if(isNaN(val)){el.style.strokeDashoffset=126;return;}
+  el.style.strokeDashoffset=(126*(1-Math.max(0,Math.min(1,(val-min)/(max-min))))).toFixed(1);
+  if(col)el.style.stroke=col;
+}
+function drawSpark(cid,series,minV,maxV){
+  const c=document.getElementById(cid);if(!c)return;
+  const ctx=c.getContext('2d'),w=c.width,h=c.height;ctx.clearRect(0,0,w,h);
+  series.forEach(s=>{
+    const vals=s.data;if(!vals.length)return;
+    ctx.beginPath();ctx.strokeStyle=s.color;ctx.lineWidth=1.8;let st=false;
+    vals.forEach((v,i)=>{if(v===null||isNaN(v))return;const x=vals.length>1?(i/(vals.length-1))*w:w/2;const y=h-Math.max(0,Math.min(1,(v-minV)/(maxV-minV)))*(h-8)-4;if(!st){ctx.moveTo(x,y);st=true;}else ctx.lineTo(x,y);});
+    ctx.stroke();
+  });
+}
+
+function toggleBeep(){
+  const btn=document.getElementById('btnBeep');
+  if(beepTimer){clearInterval(beepTimer);beepTimer=null;btn.textContent='Start Audio Tone Beeper';return;}
+  audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+  btn.textContent='Stop Audio Tone Beeper';
+  beepTimer=setInterval(()=>{
+    const rsrp=parseFloat(lastRf.rsrp)||-120, freq=Math.max(220,Math.min(1400,220+((rsrp+125)/60)*1100));
+    const osc=audioCtx.createOscillator(),g=audioCtx.createGain();
+    osc.frequency.value=freq;g.gain.value=0.07;osc.connect(g);g.connect(audioCtx.destination);
+    osc.start();osc.stop(audioCtx.currentTime+0.09);
+  },550);
+}
+
+async function poll(){
+  try{
+    const r=await fetch('/cgi-bin/api.cgi?action=telemetry&_='+Date.now());
+    const d=await r.json();if(d.error)return;
+    const rf=d.rf||{},m=d.modem||{},n=d.net||{},s=d.sys||{},hist=d.history||[];
+    lastRf=rf;lastNet=n;
+
+    const rsrp=parseFloat(rf.rsrp),rsrq=parseFloat(rf.rsrq),sinr=parseFloat(rf.sinr);
+    document.getElementById('statusDot').className='dot '+(rf.state==='CONNECT'?'ok':rf.state==='LIMSRV'?'':'bad');
+    document.getElementById('lastTs').textContent=new Date().toLocaleTimeString();
+    document.getElementById('bBand').textContent=`BAND: ${rf.band?'n'+rf.band:'--'}`;
+    const rs=rf.rrc_state||'UNKNOWN', elRrc=document.getElementById('bRrc');
+    elRrc.textContent=`RRC: ${rs.replace('RRC_','')}`;elRrc.className='pill '+(rs==='RRC_CONNECTED'?'ok':rs==='RRC_INACTIVE'?'warn':'');
+    document.getElementById('bState').textContent=rf.state||'--';
+    document.getElementById('bAcs').textContent=`ACS: ${s.cwmp_enable==='0'?'BLOCKED':'ACTIVE'}`;
+    document.getElementById('bAcs').className='pill '+(s.cwmp_enable==='0'?'ok':'warn');
+
+    const vbat=(s.vbat_mv!==null&&s.vbat_mv!==undefined)?Number(s.vbat_mv):NaN;
+    const adc0=(s.adc0_mv!==null&&s.adc0_mv!==undefined)?Number(s.adc0_mv):NaN;
+    const vLow=!isNaN(vbat)&&vbat<3450;
+    const vTxt=isNaN(vbat)?'-- mV':`${vbat} mV (${(vbat/1000).toFixed(2)}V)`;
+    document.getElementById('bVbatTop').textContent=isNaN(vbat)?'VBAT --':`VBAT ${(vbat/1000).toFixed(2)}V`;
+    document.getElementById('bVbatTop').className='pill '+(vLow?'bad':'ok');
+    document.getElementById('vVbatW').textContent=vTxt;
+    document.getElementById('vAdc0W').textContent=isNaN(adc0)?'--':`${adc0.toFixed(1)} mV`;
+    document.getElementById('vVbat').textContent=vTxt;
+    document.getElementById('vAdc0').textContent=isNaN(adc0)?'--':`${adc0.toFixed(1)} mV`;
+    document.getElementById('vbatWarn').textContent=vLow?'WARNING: VBAT near 3.3V minimum!':'Supply rail nominal (3.3V–4.4V valid)';
+    document.getElementById('vbatWarn').style.color=vLow?'var(--red)':'var(--green)';
+    const pa=(d.thermals||[]).find(x=>x.name.includes('pa2')||x.name.includes('mdmq6'));
+    document.getElementById('bTempTop').textContent=`PA ${pa?pa.c.toFixed(0)+'°C':'--'}`;
+
+    document.getElementById('valRsrp').textContent=isNaN(rsrp)?'--':rsrp;
+    document.getElementById('valRsrq').textContent=isNaN(rsrq)?'--':rsrq;
+    document.getElementById('valSinr').textContent=isNaN(sinr)?'--':sinr;
+    setArc('arcRsrp',rsrp,-130,-65,rsrpColor(rsrp));
+    setArc('arcRsrq',rsrq,-20,-3,'#12f08a');
+    setArc('arcSinr',sinr,-10,30,sinrColor(sinr));
+
+    const taTxt=(rf.nr_ta!==null&&rf.nr_ta!==undefined&&!isNaN(Number(rf.nr_ta)))?`TA=${rf.nr_ta} (~${Math.round(Number(rf.nr_ta)*78.125)}m)`:'--';
+    document.getElementById('vTech').textContent=`${rf.tech||'--'} / ${rf.duplex||'--'}`;
+    document.getElementById('vPciArfcn').textContent=`${rf.pci||'--'} / ${rf.arfcn||'--'}`;
+    document.getElementById('vCid').textContent=rf.cid||'--';
+    document.getElementById('vTaDist').textContent=taTxt;
+    document.getElementById('vPlmn').textContent=`${rf.mcc||'--'} / ${rf.mnc||'--'}`;
+    document.getElementById('vSimApn').textContent=`S${m.sim_slot||'?'} / ${m.apn||'--'}`;
+    document.getElementById('vSimSlot').textContent=m.sim_slot==='1'?'Slot 1 (Physical)':m.sim_slot==='2'?'Slot 2 (eSIM)':'--';
+    document.getElementById('vPciLock').textContent=`PCI Lock: ${m.pci_lock||'0'}`;
+
+    document.getElementById('vRx').textContent=(Number(n.br_rx_mbps)||0).toFixed(2);
+    document.getElementById('vTx').textContent=(Number(n.br_tx_mbps)||0).toFixed(2);
+    document.getElementById('vWanIf').textContent=n.wan_if||'rmnet_data0';
+    document.getElementById('vMemW').textContent=`${s.mem_avail_mb}/${s.mem_total_mb}M`;
+    document.getElementById('vLanIpW').textContent=n.lan_ip4||'--';
+    document.getElementById('vWanIpW').textContent=n.wan_ip4||'Down';
+    document.getElementById('vTtlW').textContent=n.ttl&&n.ttl!=='0'?n.ttl:'OFF';
+    document.getElementById('vImeiW').textContent=m.imei||'--';
+
+    document.getElementById('alignRsrp').textContent=isNaN(rsrp)?'-- dBm':`${rsrp} dBm`;
+    document.getElementById('alignSinr').textContent=isNaN(sinr)?'SINR: -- dB':`SINR: ${sinr} dB`;
+    document.getElementById('alignMeta').textContent=`PCI ${rf.pci||'--'} • ARFCN ${rf.arfcn||'--'} • Band n${rf.band||'--'}`;
+    document.getElementById('alignTa').textContent=`Tower Distance: ${taTxt}`;
+    document.getElementById('alignFill').style.width=(isNaN(rsrp)?0:Math.max(0,Math.min(100,((rsrp+125)/60)*100)))+'%';
+
+    const maxTp=Math.max(10,...hist.map(x=>Math.max(x.rx||0,x.tx||0)))*1.15;
+    drawSpark('tpCanvas',[{data:hist.map(x=>x.rx||0),color:'#38bdf8'},{data:hist.map(x=>x.tx||0),color:'#12f08a'}],0,maxTp);
+    drawSpark('trendCanvas',[{data:hist.map(x=>x.rsrp),color:'#38bdf8'},{data:hist.map(x=>x.sinr!==null?x.sinr*2-100:null),color:'#9d4edd'}],-130,-60);
+
+    document.getElementById('thermBox').innerHTML=(d.thermals||[]).map(t=>`<div class="trow"><span>${t.name}</span><div class="tbar"><div class="tfill ${t.c>=55?'warm':''}" style="width:${Math.min(100,Math.max(6,(t.c/90)*100))}%"></div></div><span>${t.c.toFixed(1)}°</span></div>`).join('');
+    document.getElementById('cellRows').innerHTML=(d.cells||[]).map(c=>`<tr><td>${c.cid}</td><td>${c.pci}</td><td>${c.arfcn}</td><td>n${c.band}</td><td>${c.rsrp}</td></tr>`).join('')||'<tr><td colspan="5" class="sub">No cells</td></tr>';
+
+    if(!configSynced&&m.nr5g_band){
+      configSynced=true;
+      const nrs=m.nr5g_band.split(':'),ltes=(m.lte_band||'').split(':');
+      document.querySelectorAll('#nrBands input').forEach(i=>i.checked=nrs.includes(i.value));
+      document.querySelectorAll('#lteBands input').forEach(i=>i.checked=ltes.includes(i.value));
+      if(m.mode_pref)document.getElementById('selMode').value=m.mode_pref;
+      if(m.apn)document.getElementById('inApn').value=m.apn;
+      if(n.lan_mac)document.getElementById('inMac').value=n.lan_mac;
+    }
+  }catch(e){}
+}
+
+// === API Actions (100% preserved) ===
+async function scanCells(){document.getElementById('radarOut').textContent='Scanning...';const r=await apiPost({action:'scan_cells'});document.getElementById('radarOut').textContent=r.output||r.error||'--';}
+async function setMode(){const r=await apiPost({action:'set_mode',mode:document.getElementById('selMode').value});toast(r.ok?'Mode updated':r.error);}
+async function setBands(){const nr=[...document.querySelectorAll('#nrBands input:checked')].map(i=>i.value).join(':'),lte=[...document.querySelectorAll('#lteBands input:checked')].map(i=>i.value).join(':');const r=await apiPost({action:'set_bands',nr5g_band:nr,lte_band:lte});toast(r.ok?'Bands applied':r.error);}
+async function lockPci(){const r=await apiPost({action:'pci_lock',enable:1,pci:document.getElementById('inPci').value,arfcn:document.getElementById('inArfcn').value,scs:document.getElementById('inScs').value});toast(r.ok?'5G PCI locked':r.error);}
+function lockCurrentPci(){if(!lastRf.pci||!lastRf.arfcn){toast('No serving cell');return;}document.getElementById('inPci').value=lastRf.pci;document.getElementById('inArfcn').value=lastRf.arfcn;lockPci();}
+async function unlockPci(){const r=await apiPost({action:'pci_lock',enable:0});toast(r.ok?'5G PCI unlocked':r.error);}
+async function lockLte(){const r=await apiPost({action:'lte_lock',enable:1,earfcn:document.getElementById('inLteEarfcn').value,pci:document.getElementById('inLtePci').value});toast(r.ok?'4G locked':r.error);}
+async function unlockLte(){const r=await apiPost({action:'lte_lock',enable:0});toast(r.ok?'4G unlocked':r.error);}
+async function setNrDis(){const r=await apiPost({action:'nr5g_mode',mode:document.getElementById('selNrDis').value});toast(r.ok?'SA/NSA updated':'Error');}
+async function setSim(slot){const r=await apiPost({action:'sim_slot',slot});toast(r.ok?`SIM Slot ${slot}`:r.error);}
+async function setApn(){const r=await apiPost({action:'set_apn',apn:document.getElementById('inApn').value,pdp:document.getElementById('selPdp').value});toast(r.ok?'APN saved':r.error);}
+async function apnRepair(op){const r=await apiPost({action:'apn_repair',op});toast(r.ok?`APN ${op} done`:r.error);}
+async function wanCtrl(op){const r=await apiPost({action:'wan_ctrl',op});toast(r.ok?`WAN ${op}`:r.error);}
+async function esimList(){const r=await apiPost({action:'esim_cmd',op:'list'});document.getElementById('esimOut').textContent=`EID:\n${r.euicc}\n\nProfiles:\n${r.profiles}`;}
+async function esimInstall(){const r=await apiPost({action:'esim_cmd',op:'install',code:document.getElementById('inAct').value});document.getElementById('esimOut').textContent=r.output||r.error||'--';}
+async function loadCops(){const r=await apiPost({action:'cops_info'});document.getElementById('copsOut').textContent=`COPS: ${r.cops}\nC5GREG: ${r.c5greg}\nCEREG: ${r.cereg}\nSIMDET: ${r.simdet}\nSIMSTAT: ${r.simstat}\nCFUN: ${r.cfun}`;}
+async function setIms(m){const r=await apiPost({action:'ims_cfg',mode:m});toast(r.ok?`IMS mode ${m}`:'Error');}
+async function loadHpue(){const r=await apiPost({action:'hpue_pc15'});const el=document.getElementById('bHpue');el.textContent=`HPUE PC1.5: ${r.enabled==='1'?'ON':r.enabled==='0'?'OFF':'?'}`;el.className='pill '+(r.enabled==='1'?'ok':'');}
+async function setHpue(m){const r=await apiPost({action:'hpue_pc15',mode:m});toast(r.ok?`HPUE PC1.5 ${m?'ON':'OFF'}`:'Error');loadHpue();}
+async function loadMbn(){const r=await apiPost({action:'mbn_list'});document.getElementById('mbnOut').textContent=`${r.autosel}\n${r.list}`;}
+async function setMbnAuto(v){const r=await apiPost({action:'mbn_select',autosel:v});toast(r.ok?`AutoSel ${v}`:'Error');}
+async function selectMbn(){const r=await apiPost({action:'mbn_select',profile:document.getElementById('inMbn').value});document.getElementById('mbnOut').textContent=r.output||r.error||'--';}
+async function loadMimo(){const r=await apiPost({action:'mimo_rf'});const m=(r.rsrp||'').match(/\+QRSRP:\s*([^,\s]+),([^,\s]+),([^,\s]+),([^,\s]+)/);for(let i=0;i<4;i++)document.getElementById('mAnt'+i).textContent=m?`${m[i+1]} dBm`:'idle';toast('MIMO refreshed');}
+async function setLanMode(mode){const r=await apiPost({action:'lan_mode',mode});toast(r.ok?`LAN mode ${mode}`:r.error);}
+async function setIppt(en){const r=await apiPost({action:'ip_passthrough',enable:en});toast(r.ok?`IP PT ${en?'ON':'OFF'}`:'Error');}
+async function setMac(){const r=await apiPost({action:'set_mac',mac:document.getElementById('inMac').value});toast(r.ok?'MAC updated':r.error);}
+async function setDns(dns){const r=await apiPost({action:'set_dns',dns});toast(r.ok?`DNS: ${dns}`:'Error');}
+async function saveDhcp(){const r=await apiPost({action:'dhcp_cfg',ip:document.getElementById('inDhcpIp').value,start:document.getElementById('inDhcpS').value,end:document.getElementById('inDhcpE').value});toast(r.ok?'DHCP saved':'Error');}
+async function loadFullState(){const r=await apiPost({action:'full_state'});if(!r.ok)return;document.getElementById('vEthLink').textContent=`${r.eth.speed}Mb/${r.eth.duplex}`;document.getElementById('routeOut').textContent=`IPv4:\n${r.routes4}\n\nIPv6:\n${r.routes6}`;document.getElementById('fwOut').textContent=r.firewall||'(no rules)';if(r.dhcp){document.getElementById('inDhcpIp').value=r.dhcp.ip||'';document.getElementById('inDhcpS').value=r.dhcp.start||'';document.getElementById('inDhcpE').value=r.dhcp.end||'';}}
+async function loadClients(){const r=await apiPost({action:'clients'});document.getElementById('clientRows').innerHTML=(r.clients||[]).map(c=>`<tr><td>${c.host||'-'}</td><td>${c.ip}</td><td>${c.mac}</td><td>${c.src}</td></tr>`).join('')||'<tr><td colspan="4" class="sub">No clients</td></tr>';}
+async function vpnCtrl(type,op){const r=await apiPost({action:'vpn_ctrl',type,op});document.getElementById('vpnOut').textContent=r.output||r.error||'--';}
+async function setTtl(ttl){const r=await apiPost({action:'set_ttl',ttl});toast(r.ok?`TTL: ${ttl}`:'Error');}
+async function enforceAcs(){const r=await apiPost({action:'acs_block'});toast(r.ok?'ACS blocked':'Error');}
+async function fwOp(op,en){const r=await apiPost({action:'firewall',op,enable:en});toast(r.ok?`${op}: ${en}`:'Error');}
+async function setDmz(){const r=await apiPost({action:'firewall',op:'dmz',ip:document.getElementById('inDmz').value});toast(r.ok?'DMZ updated':'Error');}
+async function addPf(){const r=await apiPost({action:'firewall',op:'pf_add',proto:document.getElementById('pfProto').value,ext_port:document.getElementById('pfExt').value,target_ip:document.getElementById('pfIp').value,int_port:document.getElementById('pfInt').value});document.getElementById('fwOut').textContent=r.output||'OK';}
+async function setWd(en){const r=await apiPost({action:'wd_cfg',op:'set',enable:en});document.getElementById('bWd').textContent=en?'ON':'OFF';document.getElementById('wdLog').textContent=r.log||'--';}
+async function loadWd(){const r=await apiPost({action:'wd_cfg',op:'get'});document.getElementById('wdLog').textContent=r.log||'--';}
+async function saveTg(){const r=await apiPost({action:'tg_cfg',bot_token:document.getElementById('inTgTok').value,chat_id:document.getElementById('inTgChat').value});toast(r.ok?'Telegram saved':'Error');}
+async function testTg(){const r=await apiPost({action:'tg_test'});toast(r.ok?'Test sent':r.error);}
+async function runSpeedtest(){document.getElementById('spdVal').textContent='Testing...';const r=await apiPost({action:'speedtest'});if(r.ok){document.getElementById('spdVal').textContent=`${r.mbps} Mbps`;document.getElementById('spdMeta').textContent=`TTFB ${r.ttfb}s • HTTP ${r.http_code}`;}else document.getElementById('spdVal').textContent='Error';}
+async function runPing(){document.getElementById('pingOut').textContent='Pinging...';const r=await apiPost({action:'diag_ping',host:document.getElementById('inPing').value});document.getElementById('pingOut').textContent=r.output||'--';}
+async function runDns(){document.getElementById('pingOut').textContent='Resolving...';const r=await apiPost({action:'diag_dns',host:document.getElementById('inPing').value});document.getElementById('pingOut').textContent=r.output||'--';}
+async function saveAr(){const r=await apiPost({action:'autoreboot',op:'set',schedule:document.getElementById('arSch').value,time:document.getElementById('arTime').value});toast(r.ok?'Saved':'Error');}
+function dlBackup(){window.open('/cgi-bin/api.cgi?action=backup_tar&token='+encodeURIComponent(token),'_blank');}
+async function smsList(){const r=await apiPost({action:'sms_list'});document.getElementById('smsOut').textContent=r.output||r.error||'--';}
+async function smsSend(){const r=await apiPost({action:'sms_send',number:document.getElementById('inSmsNum').value,message:document.getElementById('inSmsMsg').value});document.getElementById('smsOut').textContent=r.output||r.error||'--';}
+async function ledCtrl(mode){const r=await apiPost({action:'led_ctrl',mode});toast(r.ok?`LED: ${mode}`:'Error');}
+async function btCtrl(en){const r=await apiPost({action:'bt_ctrl',enable:en});toast(r.ok?`BT ${en?'ON':'OFF'}`:'Error');}
+async function setUsb(preset){const r=await apiPost({action:'usbcfg',preset});toast(r.ok?`USB: ${preset}`:'Error');}
+async function loadLog(src){const r=await apiPost({action:'logs',src});document.getElementById('logOut').textContent=r.output||'--';}
+async function pcapStart(){const r=await apiPost({action:'pcap_start',iface:document.getElementById('selPcap').value});toast(r.ok?r.status:r.error);}
+async function pcapStop(){const r=await apiPost({action:'pcap_stop'});toast(r.ok?`Stopped (${r.size_bytes}B)`:'Error');}
+function pcapDownload(){window.open('/cgi-bin/api.cgi?action=pcap_download&token='+encodeURIComponent(token),'_blank');}
+async function loadDiag5g(){const r=await apiPost({action:'diag_5g'});document.getElementById('diag5gOut').textContent=`PA: ${r.pa_temp}\nThermal: ${r.thermal_level}\nAttach: ${r.attach_info}\nRACH: ${r.rach_failure}`;}
+function presetAt(c){document.getElementById('inAt').value=c;runAt();}
+async function runAt(){const r=await apiPost({action:'at_exec',cmd:document.getElementById('inAt').value});document.getElementById('atOut').textContent=r.output||r.error||'--';}
+async function loadAtCat(){const r=await apiPost({action:'at_catalog'});atCatData=r.commands||[];renderAtCat();}
+function renderAtCat(){const q=(document.getElementById('inAtFilter').value||'').toLowerCase();document.getElementById('atCatRows').innerHTML=atCatData.filter(x=>(x.cat+' '+x.cmd+' '+x.desc).toLowerCase().includes(q)).map(x=>`<tr><td>${x.cat}</td><td><code>${x.cmd}</code></td><td>${x.desc}</td><td><button onclick='presetAt(${JSON.stringify(x.cmd)})'>Run</button></td></tr>`).join('');}
+async function changePwd(){const r=await apiPost({action:'change_pwd',new_password:document.getElementById('inNewPwd').value});toast(r.ok?'Password updated':r.error);}
+async function doReboot(){if(!confirm('Reboot ODU?'))return;await apiPost({action:'reboot'});toast('Rebooting...');}
+
+// === v5.0 Three.js Full-Screen 3D WebGL Scene ===
+(function init3D(){
+  const host=document.getElementById('webgl-stage');
+  if(typeof THREE==='undefined'||!host)return;
+  let renderer;
+  try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});}catch(e){return;}
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.setSize(window.innerWidth,window.innerHeight);
+  host.appendChild(renderer.domElement);
+
+  const scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x040915);
+  scene.fog=new THREE.FogExp2(0x040915,0.022);
+
+  const camera=new THREE.PerspectiveCamera(50,window.innerWidth/window.innerHeight,0.1,150);
+  let camTheta=0.48, camPhi=1.18, camRadius=18, drag=false, lx=0, ly=0;
+
+  host.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;});
+  window.addEventListener('pointerup',()=>{drag=false;});
+  host.addEventListener('pointermove',e=>{
+    if(!drag)return;
+    camTheta-=(e.clientX-lx)*0.007;
+    camPhi=Math.max(0.35,Math.min(1.48,camPhi-(e.clientY-ly)*0.006));
+    lx=e.clientX;ly=e.clientY;
+  });
+  host.addEventListener('wheel',e=>{camRadius=Math.max(9,Math.min(34,camRadius+e.deltaY*0.015));},{passive:true});
+
+  // Lighting
+  scene.add(new THREE.AmbientLight(0x2d4d7a,1.2));
+  const dir=new THREE.DirectionalLight(0x88d4ff,1.4);dir.position.set(10,18,12);scene.add(dir);
+  const sigPt=new THREE.PointLight(0x00e5ff,2.2,28);sigPt.position.set(0,3.5,0);scene.add(sigPt);
+
+  // Cyber Grid Terrain
+  const grid=new THREE.GridHelper(90,45,0x0ea5e9,0x0f2544);grid.position.y=-2.6;scene.add(grid);
+  const horMat=new THREE.MeshBasicMaterial({color:0x0ea5e9,transparent:true,opacity:0.18,side:THREE.DoubleSide});
+  const horRing=new THREE.Mesh(new THREE.RingGeometry(24,25.5,64),horMat);
+  horRing.rotation.x=-Math.PI/2;horRing.position.y=-2.55;scene.add(horRing);
+
+  // JODU52140 3D ODU Model
+  const odu=new THREE.Group();
+  const bodyMat=new THREE.MeshStandardMaterial({color:0xdde7f3,metalness:0.35,roughness:0.3});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(2.1,2.8,0.85),bodyMat);odu.add(body);
+  const trim=new THREE.Mesh(new THREE.BoxGeometry(2.2,2.9,0.18),new THREE.MeshStandardMaterial({color:0x13223b,metalness:0.7,roughness:0.25}));
+  trim.position.z=-0.38;odu.add(trim);
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,3.2,16),new THREE.MeshStandardMaterial({color:0x4b5c78,metalness:0.8,roughness:0.35}));
+  pole.position.set(0,-1.8,-0.75);odu.add(pole);
+  const poeGlow=new THREE.Mesh(new THREE.BoxGeometry(0.45,0.12,0.18),new THREE.MeshBasicMaterial({color:0x38bdf8}));
+  poeGlow.position.set(0,-1.44,0);odu.add(poeGlow);
+  const ledPwr=new THREE.Mesh(new THREE.SphereGeometry(0.1,16,16),new THREE.MeshBasicMaterial({color:0x12f08a}));
+  ledPwr.position.set(-0.45,-0.95,0.46);odu.add(ledPwr);
+  const ledSigMat=new THREE.MeshBasicMaterial({color:0x00e5ff});
+  const ledSig=new THREE.Mesh(new THREE.SphereGeometry(0.1,16,16),ledSigMat);
+  ledSig.position.set(0.45,-0.95,0.46);odu.add(ledSig);
+  odu.position.set(-6.5,0.8,0);odu.rotation.y=Math.PI/2;scene.add(odu);
+
+  // 3D 5G gNodeB Tower
+  const tower=new THREE.Group();
+  const metalMat=new THREE.MeshStandardMaterial({color:0x334766,metalness:0.8,roughness:0.35});
+  const mast=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.55,8.2,8),metalMat);mast.position.y=1.5;tower.add(mast);
+  const secMat=new THREE.MeshStandardMaterial({color:0x9d4edd,emissive:0x6b21a8,emissiveIntensity:0.9});
+  for(let i=0;i<3;i++){
+    const a=i*(Math.PI*2/3);
+    const ant=new THREE.Mesh(new THREE.BoxGeometry(0.28,1.5,0.65),secMat);
+    ant.position.set(Math.cos(a)*0.65,5.1,Math.sin(a)*0.65);ant.rotation.y=-a;tower.add(ant);
+  }
+  const beacon=new THREE.Mesh(new THREE.SphereGeometry(0.18,16,16),new THREE.MeshBasicMaterial({color:0xff3d71}));
+  beacon.position.y=5.95;tower.add(beacon);
+  tower.position.set(6.5,-2.6+2.6,0);scene.add(tower);
+
+  // Volumetric RF Wavefront Rings
+  const waves=[];
+  for(let i=0;i<6;i++){
+    const m=new THREE.MeshBasicMaterial({color:0x00e5ff,transparent:true,opacity:0.55,side:THREE.DoubleSide});
+    const w=new THREE.Mesh(new THREE.TorusGeometry(0.55,0.045,10,36),m);
+    w.rotation.y=Math.PI/2;w.userData={phase:i/6};scene.add(w);waves.push(w);
+  }
+
+  // Photon Data Particles along curved Bezier link
+  const pCount=240, pPos=new Float32Array(pCount*3), pPhase=new Float32Array(pCount), pDir=new Float32Array(pCount);
+  for(let i=0;i<pCount;i++){pPhase[i]=Math.random();pDir[i]=i%2===0?1:-1;}
+  const pGeo=new THREE.BufferGeometry();pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+  const pMat=new THREE.PointsMaterial({color:0x38bdf8,size:0.16,transparent:true,opacity:0.9,blending:THREE.AdditiveBlending,depthWrite:false});
+  scene.add(new THREE.Points(pGeo,pMat));
+
+  window.addEventListener('resize',()=>{camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight);});
+
+  const clock=new THREE.Clock();
+  function animate(){
+    requestAnimationFrame(animate);
+    const dt=clock.getDelta(), t=clock.elapsedTime;
+    if(!drag) camTheta+=dt*0.08;
+    const rsrp=parseFloat(lastRf.rsrp), sinr=parseFloat(lastRf.sinr);
+    const peak=(!isNaN(sinr)&&sinr>=15)&&(!isNaN(rsrp)&&rsrp>=-95);
+    const hex=peak?0x12f08a:isNaN(rsrp)?0x38bdf8:rsrp>=-90?0x12f08a:rsrp>=-100?0x00e5ff:rsrp>=-109?0xffb300:0xff3d71;
+    const tp=(parseFloat(lastNet.br_rx_mbps)||0)+(parseFloat(lastNet.br_tx_mbps)||0);
+    const spd=0.22+Math.min(1.2,tp/40);
+
+    // Dynamic tower distance from Timing Advance
+    const ta=(lastRf.nr_ta!==null&&lastRf.nr_ta!==undefined&&!isNaN(Number(lastRf.nr_ta)))?Number(lastRf.nr_ta):0;
+    tower.position.x=6.5+Math.min(6,ta*0.6);
+
+    // Update emissive LEDs & lights
+    ledSigMat.color.setHex(hex); sigPt.color.setHex(hex); pMat.color.setHex(hex);
+    beacon.visible=Math.sin(t*5)>-0.2;
+    horRing.scale.setScalar(1+0.04*Math.sin(t*1.6));
+
+    // Wavefronts from tower to ODU
+    const x0=tower.position.x-0.6, x1=odu.position.x+0.7;
+    waves.forEach(w=>{
+      const f=(w.userData.phase+t*spd*0.65)%1;
+      w.position.set(x0+(x1-x0)*f, 2.5+(0.8-2.5)*f, 0);
+      const sc=0.5+f*3.0; w.scale.set(sc,sc,1);
+      w.material.color.setHex(hex); w.material.opacity=(1-f)*0.55;
+    });
+
+    // Bezier photon stream
+    const pos=pGeo.attributes.position.array;
+    for(let i=0;i<pCount;i++){
+      pPhase[i]=(pPhase[i]+dt*spd*(pDir[i]>0?0.75:0.45))%1;
+      const u=pDir[i]>0?pPhase[i]:1-pPhase[i];
+      const inv=1-u, spread=(i%7-3)*0.22;
+      const cx=(x0+x1)/2, cy=3.6+Math.sin(u*Math.PI+i)*0.7;
+      pos[i*3]=inv*inv*x0+2*inv*u*cx+u*u*x1;
+      pos[i*3+1]=inv*inv*2.4+2*inv*u*cy+u*u*0.8;
+      pos[i*3+2]=inv*u*spread*2.2+Math.sin(t*2+i)*0.12;
+    }
+    pGeo.attributes.position.needsUpdate=true;
+
+    camera.position.set(
+      Math.sin(camTheta)*Math.sin(camPhi)*camRadius,
+      Math.cos(camPhi)*camRadius+1.2,
+      Math.cos(camTheta)*Math.sin(camPhi)*camRadius
+    );
+    camera.lookAt(0,1.0,0);
+    renderer.render(scene,camera);
+  }
+  animate();
+})();
+
+checkAuth();
+poll();
+setInterval(poll,2500);
+</script>
+</body>
+</html>

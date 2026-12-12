@@ -1,0 +1,15 @@
+{
+  "name": "JODU52140 Pro+ Console",
+  "short_name": "JODU52140",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#060a13",
+  "theme_color": "#00e5ff",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
